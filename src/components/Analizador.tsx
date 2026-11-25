@@ -10,6 +10,7 @@ import { PepinoDibujo } from './InicioPepino';
 import Mancha, { crearMancha } from './Mancha';
 import Resultado from './Resultado';
 import SinPepino from './SinPepino';
+import Vivo from './Vivo';
 
 type Estado =
 	| { fase: 'inicio' }
@@ -29,6 +30,7 @@ export default function Analizador() {
 	const [estado, setEstado] = useState<Estado>({ fase: 'inicio' });
 	const [arrastrando, setArrastrando] = useState(false);
 	const [camaraAbierta, setCamaraAbierta] = useState(false);
+	const [vivoAbierto, setVivoAbierto] = useState(false);
 	const galeria = useRef<HTMLInputElement>(null);
 	const camara = useRef<HTMLInputElement>(null);
 	const vistaActual = useRef<string | null>(null);
@@ -123,14 +125,32 @@ export default function Analizador() {
 		else camara.current?.click();
 	};
 
+	// Detección en tiempo real: necesita cámara dentro de la página (HTTPS) y WebAssembly.
+	const abrirVivo = () => {
+		const puede =
+			window.isSecureContext &&
+			!!navigator.mediaDevices?.getUserMedia &&
+			typeof WebAssembly === 'object';
+		if (puede) setVivoAbierto(true);
+		else
+			setEstado({
+				fase: 'error',
+				mensaje:
+					'La detección en vivo necesita la cámara del navegador y una conexión segura (HTTPS). Sube una foto desde la galería.',
+			});
+	};
+
 	const fallaCamara = useCallback((mensaje: string) => {
 		setCamaraAbierta(false);
+		setVivoAbierto(false);
 		setEstado({ fase: 'error', mensaje });
 	}, []);
 	const cerrarCamara = useCallback(() => setCamaraAbierta(false), []);
+	const cerrarVivo = useCallback(() => setVivoAbierto(false), []);
 	const fotoDeCamara = useCallback(
 		(archivo: File) => {
 			setCamaraAbierta(false);
+			setVivoAbierto(false);
 			void analizar(archivo);
 		},
 		[analizar],
@@ -151,6 +171,13 @@ export default function Analizador() {
 			{camaraAbierta && (
 				<Camara
 					onCerrar={cerrarCamara}
+					onError={fallaCamara}
+					onFoto={fotoDeCamara}
+				/>
+			)}
+			{vivoAbierto && (
+				<Vivo
+					onCerrar={cerrarVivo}
 					onError={fallaCamara}
 					onFoto={fotoDeCamara}
 				/>
@@ -229,6 +256,13 @@ export default function Analizador() {
 								type='button'
 							>
 								Tomar foto
+							</button>
+							<button
+								className='pildora pildora-linea'
+								onClick={abrirVivo}
+								type='button'
+							>
+								Detección en vivo
 							</button>
 						</div>
 					</div>
