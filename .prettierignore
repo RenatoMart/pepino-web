@@ -5,3 +5,5 @@
 **/.next
 **/build
 **/.idea
+**/public/ort
+**/public/modelos

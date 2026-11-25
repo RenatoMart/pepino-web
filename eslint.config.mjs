@@ -53,7 +53,15 @@ const eslintConfig = defineConfig([
 			'import/no-unresolved': 'error',
 		},
 	},
-	globalIgnores(['.next/**', 'out/**', 'build/**', 'dist/**', 'next-env.d.ts']),
+	globalIgnores([
+		'.next/**',
+		'out/**',
+		'build/**',
+		'dist/**',
+		'next-env.d.ts',
+		'public/ort/**',
+		'public/modelos/**',
+	]),
 ]);
 
 export default eslintConfig;

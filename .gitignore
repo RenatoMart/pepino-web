@@ -54,3 +54,7 @@ __pycache__/
 CLAUDE.md
 AGENTS.md
 .claude/
+
+# detección en vivo: se generan con preparar-vivo.mjs
+/public/ort/
+/public/modelos/
