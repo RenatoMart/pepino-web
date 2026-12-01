@@ -1,7 +1,7 @@
 """Comprueba la función web contra el conjunto de prueba del entrenamiento.
 
 Uso: .venvapi/bin/python scripts/probar_paridad.py <carpeta PYTHON del proyecto de entrenamiento>
-Debe dar la misma matriz que Colab ([[133, 10], [5, 124]], 257/272). También calibra la comprobación "hay pepino".
+Debe dar la misma matriz que Colab ([[105, 9], [9, 113]], 218/236). También calibra la comprobación "hay pepino".
 """
 import json, sys, time
 from pathlib import Path

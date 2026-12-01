@@ -140,7 +140,7 @@ export default function Resultado({
 
 				<p className='text-suave text-xs'>
 					Apoyo a la selección: es un resultado automático y preliminar. En la
-					prueba el modelo acertó 94,5 % de 272 fotos. La decisión final es de
+					prueba el modelo acertó 92,4 % de 236 fotos. La decisión final es de
 					la persona.
 				</p>
 			</div>

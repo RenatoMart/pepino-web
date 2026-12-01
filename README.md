@@ -1,8 +1,8 @@
 # Madurez del pepino · UPN
 
 Web que clasifica la foto de un pepino en **maduro** o **sobremaduro** con YOLO11n-cls (Ultralytics).
-El modelo se entrenó en Google Colab con el conjunto `pepino-madurez` v1 de Roboflow (2 715 fotos) y acertó
-94,5 % en la prueba (257 de 272).
+Los modelos se entrenaron en Google Colab con 2 360 fotos distintas (sin copias entre entrenamiento y prueba); el
+clasificador acertó 92,4 % en la prueba (218 de 236).
 
 ## Cómo funciona
 - `src/`: Next.js 16 (App Router), Tailwind 4 y TypeScript. La portada (`src/components/InicioPepino.tsx`) muestra un
@@ -29,5 +29,5 @@ Comprobar que la web responde igual que el entrenamiento:
 ## Límites conocidos
 - La detección en vivo baja unos 17 MB la primera vez y necesita HTTPS (o `localhost`). Con un solo hilo de WebAssembly
   la velocidad depende del equipo; no se midió en celulares.
-- La comprobación «no hay pepino» es débil: solo rechaza fotos sin nada verde o amarillo.
+- El rechazo de «no hay pepino» es débil: el detector marca figuras amarillas o verdes que no son pepinos.
 - El modelo se entrenó con fotos de un pepino sobre tierra; en otros fondos no está probado.
