@@ -466,7 +466,7 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 						<span
 							className={`size-2.5 rounded-full ${listo ? 'animate-pulse bg-red-500' : 'bg-white/50'}`}
 						/>
-						{listo ? `EN VIVO · ${fpsTexto} cuadros/s` : 'Preparando…'}
+						{listo ? `EN VIVO · ${fpsTexto} FPS` : 'Preparando…'}
 					</span>
 					<button
 						aria-label='Cerrar'
