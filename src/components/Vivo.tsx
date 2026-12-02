@@ -60,7 +60,7 @@ function cargarScriptOrt(): Promise<typeof Ort> {
 		const w = window as unknown as { ort?: typeof Ort };
 		if (w.ort) return ok(w.ort);
 		const s = document.createElement('script');
-		s.src = '/ort/ort.min.js';
+		s.src = '/ort/ort.wasm.min.js';
 		s.onload = () => (w.ort ? ok(w.ort) : fallo(new Error('sin motor')));
 		s.onerror = () =>
 			fallo(new Error('No se pudo cargar el motor del modelo.'));

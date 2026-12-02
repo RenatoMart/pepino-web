@@ -6,7 +6,7 @@ import { cpSync, mkdirSync } from 'node:fs';
 const ort = 'node_modules/onnxruntime-web/dist/';
 mkdirSync('public/ort', { recursive: true });
 for (const f of [
-	'ort.min.js',
+	'ort.wasm.min.js',
 	'ort-wasm-simd-threaded.mjs',
 	'ort-wasm-simd-threaded.wasm',
 ]) {
