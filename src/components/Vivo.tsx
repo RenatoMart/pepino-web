@@ -524,11 +524,11 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 							<span>Sobremaduro</span>
 						</div>
 					</div>
-					<p className='mt-3 text-xs text-white/60'>
-						{vista?.dudoso
-							? 'Resultado dudoso: revisa el pepino a mano.'
-							: 'Se detecta solo, sin tocar nada. Apunta al pepino completo.'}
-					</p>
+					{vista?.dudoso && (
+						<p className='mt-3 text-xs text-white/60'>
+							Resultado dudoso: revisa el pepino a mano.
+						</p>
+					)}
 					<div className='mt-4 flex items-center gap-3'>
 						<button
 							className='bg-amarillo text-tinta flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 text-base font-bold transition-transform active:scale-95 disabled:opacity-40'
