@@ -46,8 +46,8 @@ const MENSAJES: Record<string, string> = {
 		'La cámara está en uso por otra aplicación. Ciérrala e inténtalo de nuevo.',
 };
 
-const ETIQUETA =
-	'bg-tinta/85 absolute top-0 left-0 px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-white';
+const ETIQ =
+	'absolute left-0 flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-bold whitespace-nowrap shadow-lg';
 const SUAVIZADO = 0.5; // peso del cuadro nuevo frente al promedio anterior (evita que la caja tiemble)
 const CUADROS_SIN_PEPINO = 3; // cuadros seguidos sin caja antes de borrarla
 const pct = (v: number) => `${Math.round(v * 100)} %`;
@@ -225,6 +225,8 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 		} | null = null;
 		let sinPepino = 0;
 		let fpsMedio = 0;
+		let cuadroN = 0;
+		let pCls = 0.5;
 
 		const mezclar = (a: number, b: number) => a + SUAVIZADO * (b - a);
 
@@ -255,16 +257,21 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 					if (!activo) break;
 					if (caja) {
 						sinPepino = 0;
-						const salCls = (
-							await cls.run({
-								[cls.inputNames[0]]: new ort.Tensor(
-									'float32',
-									aTensor(cuadro(v, ctxCls, lc), lc),
-									[1, 3, lc, lc],
-								),
-							})
-						)[cls.outputNames[0]];
-						const p = probabilidades(salCls.data as Float32Array);
+						// El clasificador cambia poco entre cuadros: corre uno de cada dos y así la caja sigue al pepino más rápido.
+						if (cuadroN++ % 2 === 0) {
+							const salCls = (
+								await cls.run({
+									[cls.inputNames[0]]: new ort.Tensor(
+										'float32',
+										aTensor(cuadro(v, ctxCls, lc), lc),
+										[1, 3, lc, lc],
+									),
+								})
+							)[cls.outputNames[0]];
+							pCls = probabilidades(salCls.data as Float32Array)[iSobre];
+						}
+						const p = [0, 0];
+						p[iSobre] = pCls;
 						const kCls = p[iSobre] >= 0.5 ? iSobre : 1 - iSobre;
 						const discrepa =
 							cfg.deteccion.clases[caja.clase] !== cfg.clases[kCls] ? 1 : 0;
@@ -353,13 +360,16 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 		height: vh * esc,
 	};
 	const listo = !!motor && camaraLista;
-	const mensaje = !motor
-		? 'Cargando los modelos… (la primera vez baja unos 17 MB)'
-		: !camaraLista
-			? 'Abriendo la cámara…'
-			: vista
-				? `En vivo · ${Math.round(fps)} cuadros por segundo`
-				: 'Apunta al pepino para que ocupe buena parte de la imagen';
+	const color = !vista
+		? '#ffffff'
+		: vista.dudoso
+			? '#fbc105'
+			: vista.maduro
+				? '#2f8f1c'
+				: '#d98e00';
+	const veredicto = vista ? (vista.maduro ? 'Maduro' : 'Sobremaduro') : '';
+	const fpsTexto =
+		fps >= 10 ? `${Math.round(fps)}` : fps.toFixed(1).replace('.', ',');
 
 	return (
 		<div
@@ -368,7 +378,7 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 			className='fixed inset-0 z-50 flex flex-col bg-black'
 			role='dialog'
 		>
-			<div className='relative min-h-0 flex-1' ref={marco}>
+			<div className='relative min-h-0 flex-1 overflow-hidden' ref={marco}>
 				<video
 					autoPlay
 					className='size-full object-contain'
@@ -376,86 +386,170 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 					playsInline
 					ref={video}
 				/>
+
+				{/* Caja sobre el pepino: esquinas marcadas y etiqueta de color */}
 				{listo && vista && esc > 0 && (
 					<div className='pointer-events-none absolute' style={zona}>
 						<div
-							className={`absolute rounded-sm border-[3px] ${
-								vista.dudoso
-									? 'border-amarillo border-dashed'
-									: vista.maduro
-										? 'border-pepino'
-										: 'border-(--sobre)'
-							}`}
+							className='absolute'
 							style={{
 								left: `${vista.x0 * 100}%`,
 								top: `${vista.y0 * 100}%`,
 								width: `${(vista.x1 - vista.x0) * 100}%`,
 								height: `${(vista.y1 - vista.y0) * 100}%`,
+								border: `1px solid ${color}99`,
+								boxShadow: `0 0 0 1px #0006`,
 							}}
 						>
+							{[
+								'top-0 left-0 border-t-4 border-l-4 rounded-tl-lg',
+								'top-0 right-0 border-t-4 border-r-4 rounded-tr-lg',
+								'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-lg',
+								'bottom-0 right-0 border-b-4 border-r-4 rounded-br-lg',
+							].map(c => (
+								<span
+									className={`absolute size-5 ${c}`}
+									key={c}
+									style={{ borderColor: color }}
+								/>
+							))}
 							<span
-								className={`${ETIQUETA} ${
-									vista.y0 > 0.06 ? '-translate-y-full' : ''
+								className={`${ETIQ} ${
+									vista.y0 > 0.07 ? '-top-1 -translate-y-full' : 'top-2 left-2'
 								}`}
+								style={{
+									background: color,
+									color: vista.dudoso || !vista.maduro ? '#0f0f0f' : '#fff',
+								}}
 							>
-								{vista.maduro ? 'Maduro' : 'Sobremaduro'} ·{' '}
-								{pct(vista.confianza)}
-								{vista.dudoso && ' · revisa a mano'}
+								{veredicto.toUpperCase()} · {pct(vista.confianza)}
 							</span>
 						</div>
 					</div>
 				)}
-				<p className='bg-tinta/70 absolute inset-x-0 top-0 p-3 text-center text-sm font-medium text-white'>
-					{mensaje}
-				</p>
-				{listo && vista && (
-					<div
-						aria-hidden='true'
-						className='absolute inset-x-6 bottom-4 mx-auto max-w-sm'
+
+				{/* Guía de encuadre cuando no hay pepino */}
+				{listo && !vista && (
+					<div className='pointer-events-none absolute inset-0 grid place-items-center'>
+						<div className='relative h-[46%] w-[72%] max-w-md animate-pulse'>
+							{[
+								'top-0 left-0 border-t-4 border-l-4 rounded-tl-2xl',
+								'top-0 right-0 border-t-4 border-r-4 rounded-tr-2xl',
+								'bottom-0 left-0 border-b-4 border-l-4 rounded-bl-2xl',
+								'bottom-0 right-0 border-b-4 border-r-4 rounded-br-2xl',
+							].map(c => (
+								<span
+									className={`absolute size-8 border-white/80 ${c}`}
+									key={c}
+								/>
+							))}
+						</div>
+					</div>
+				)}
+
+				{/* Barra superior */}
+				<div className='absolute inset-x-0 top-0 flex items-center justify-between bg-linear-to-b from-black/70 to-transparent p-4'>
+					<span className='flex items-center gap-2 rounded-full bg-black/55 px-3.5 py-2 text-sm font-semibold text-white backdrop-blur'>
+						<span
+							className={`size-2.5 rounded-full ${listo ? 'animate-pulse bg-red-500' : 'bg-white/50'}`}
+						/>
+						{listo ? `EN VIVO · ${fpsTexto} cuadros/s` : 'Preparando…'}
+					</span>
+					<button
+						aria-label='Cerrar'
+						className='grid size-11 place-items-center rounded-full bg-black/55 text-2xl leading-none text-white backdrop-blur active:scale-90'
+						onClick={onCerrar}
+						type='button'
 					>
+						×
+					</button>
+				</div>
+
+				{/* Carga de modelos / cámara */}
+				{!listo && (
+					<div className='absolute inset-0 grid place-items-center bg-black/70 p-8 text-center text-white'>
+						<div>
+							<div className='border-amarillo mx-auto mb-4 size-12 animate-spin rounded-full border-4 border-t-transparent' />
+							<p className='text-lg font-semibold'>
+								{!motor ? 'Cargando los modelos…' : 'Abriendo la cámara…'}
+							</p>
+							{!motor && (
+								<p className='mt-1 text-sm text-white/70'>
+									La primera vez baja unos 17 MB.
+								</p>
+							)}
+						</div>
+					</div>
+				)}
+			</div>
+
+			{/* Panel inferior con el resultado en vivo */}
+			<div className='bg-tinta -mt-5 rounded-t-3xl px-5 pt-5 pb-6 text-white'>
+				<div className='mx-auto max-w-md'>
+					<div className='flex items-end justify-between gap-3'>
+						<div className='min-w-0'>
+							<p className='text-xs font-semibold tracking-widest text-white/60 uppercase'>
+								Resultado en vivo
+							</p>
+							<p
+								className='font-display text-4xl leading-none tracking-wide'
+								style={{ color: vista ? color : '#ffffff99' }}
+							>
+								{vista ? veredicto : 'Busca un pepino'}
+							</p>
+						</div>
+						{vista && (
+							<p className='font-display text-4xl leading-none'>
+								{pct(vista.confianza)}
+							</p>
+						)}
+					</div>
+					<div className='relative mt-4'>
 						<div
 							className='h-2.5 rounded-full'
 							style={{
 								background:
 									'linear-gradient(90deg,#2f8f1c,#b9d436 55%,#fbc105)',
+								opacity: vista ? 1 : 0.35,
 							}}
 						/>
-						<div
-							className='border-tinta absolute -top-1 size-4.5 -translate-x-1/2 rounded-full border-[3px] bg-white'
-							style={{ left: `${vista.pSobre * 100}%` }}
-						/>
-						<div className='mt-1 flex justify-between text-xs font-semibold text-white'>
+						{vista && (
+							<div
+								className='absolute -top-1 size-4.5 -translate-x-1/2 rounded-full border-[3px] border-black bg-white transition-[left] duration-300'
+								style={{ left: `${vista.pSobre * 100}%` }}
+							/>
+						)}
+						<div className='mt-1.5 flex justify-between text-xs font-semibold text-white/80'>
 							<span>Maduro</span>
 							<span>Sobremaduro</span>
 						</div>
 					</div>
-				)}
-			</div>
-			<div className='bg-tinta flex items-center justify-between gap-4 px-6 py-5'>
-				<button
-					className='text-amarillo min-h-12 min-w-24 text-base font-semibold'
-					onClick={onCerrar}
-					type='button'
-				>
-					Cerrar
-				</button>
-				<button
-					aria-label='Capturar y analizar con más detalle'
-					className='border-claro bg-amarillo size-18 rounded-full border-4 transition-transform duration-150 active:scale-90 disabled:opacity-40'
-					disabled={!camaraLista}
-					onClick={capturar}
-					type='button'
-				/>
-				<button
-					aria-label='Cambiar de cámara'
-					className='text-amarillo min-h-12 min-w-24 text-right text-base font-semibold'
-					onClick={() =>
-						setLado(l => (l === 'environment' ? 'user' : 'environment'))
-					}
-					type='button'
-				>
-					Girar
-				</button>
+					<p className='mt-3 text-xs text-white/60'>
+						{vista?.dudoso
+							? 'Resultado dudoso: revisa el pepino a mano.'
+							: 'Se detecta solo, sin tocar nada. Apunta al pepino completo.'}
+					</p>
+					<div className='mt-4 flex items-center gap-3'>
+						<button
+							className='bg-amarillo text-tinta flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 text-base font-bold transition-transform active:scale-95 disabled:opacity-40'
+							disabled={!camaraLista}
+							onClick={capturar}
+							type='button'
+						>
+							Analizar esta foto con más detalle
+						</button>
+						<button
+							aria-label='Cambiar de cámara'
+							className='min-h-12 rounded-full border border-white/30 px-5 text-base font-semibold text-white active:scale-95'
+							onClick={() =>
+								setLado(l => (l === 'environment' ? 'user' : 'environment'))
+							}
+							type='button'
+						>
+							Girar
+						</button>
+					</div>
+				</div>
 			</div>
 		</div>
 	);
