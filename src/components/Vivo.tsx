@@ -72,16 +72,20 @@ function cargarMotor(): Promise<Motor> {
 	promesaMotor ??= (async () => {
 		const ort = await cargarScriptOrt();
 		ort.env.wasm.wasmPaths = '/ort/';
-		// Sin aislamiento entre orígenes el navegador no permite varios hilos.
-		ort.env.wasm.numThreads = crossOriginIsolated
-			? Math.min(4, navigator.hardwareConcurrency || 1)
-			: 1;
+		ort.env.wasm.numThreads = 1; // un hilo: funciona en todos los celulares
 		const opciones = { executionProviders: ['wasm'] };
-		const [cfg, det, cls] = await Promise.all([
-			fetch('/modelos/modelo.json').then(r => r.json() as Promise<Config>),
-			ort.InferenceSession.create('/modelos/deteccion.onnx', opciones),
-			ort.InferenceSession.create('/modelos/clasificador.onnx', opciones),
-		]);
+		const cfg = (await fetch('/modelos/modelo.json').then(r =>
+			r.json(),
+		)) as Config;
+		// Uno tras otro: crear los dos a la vez duplica la memoria que pide el celular.
+		const det = await ort.InferenceSession.create(
+			'/modelos/deteccion.onnx',
+			opciones,
+		);
+		const cls = await ort.InferenceSession.create(
+			'/modelos/clasificador.onnx',
+			opciones,
+		);
 		return { ort, det, cls, cfg };
 	})().catch(e => {
 		promesaMotor = null; // permite reintentar
@@ -129,8 +133,17 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 	// Motor y modelos
 	useEffect(() => {
 		let activo = true;
+		const limite = setTimeout(
+			() =>
+				activo &&
+				onError(
+					'Los modelos tardan demasiado en cargar. Revisa tu conexión e inténtalo de nuevo.',
+				),
+			90000,
+		);
 		cargarMotor()
 			.then(m => activo && setMotor(m))
+			.finally(() => clearTimeout(limite))
 			.catch(
 				() =>
 					activo &&
