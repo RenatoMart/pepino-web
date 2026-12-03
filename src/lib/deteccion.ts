@@ -3,8 +3,6 @@
  * escrita sin depender del navegador para poder probarla con Node.
  */
 
-export const NUM_CANDIDATAS = 8400; // 80² + 40² + 20² celdas del detector a 640 px
-
 export type Caja = {
 	/** Esquinas entre 0 y 1 respecto de la imagen original. */
 	x0: number;
@@ -47,7 +45,7 @@ export function mejorCaja(
 	lado: number,
 	confMinima: number,
 ): Caja | null {
-	const n = NUM_CANDIDATAS;
+	const n = salida.length / (4 + clases); // celdas del detector: 8 400 a 640 px, 2 100 a 320 px
 	let mejor = -1;
 	let puntaje = confMinima;
 	for (let i = 0; i < n; i++) {

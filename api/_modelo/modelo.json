@@ -17,6 +17,7 @@
    "SOBREMADUROS"
   ],
   "conf_minima": 0.25,
-  "nota": "Entrenado en Colab con 738 fotos distintas y cajas automáticas por color. Prueba: mAP50 0,933."
+  "nota": "Entrenado en Colab con 738 fotos distintas y cajas automáticas por color, y ajustado con imágenes sin pepino. Prueba: mAP50 0,955. En vivo se usa una copia exportada a 320 px, 4 veces más rápida, con la misma exactitud por imagen en la prueba.",
+  "imgsz_vivo": 320
  }
 }

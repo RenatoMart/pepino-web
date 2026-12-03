@@ -16,7 +16,12 @@ type Config = {
 	clases: string[];
 	imgsz: number;
 	umbral_duda: number;
-	deteccion: { clases: string[]; imgsz: number; conf_minima: number };
+	deteccion: {
+		clases: string[];
+		imgsz: number;
+		imgsz_vivo: number;
+		conf_minima: number;
+	};
 };
 
 type Motor = {
@@ -79,7 +84,7 @@ function cargarMotor(): Promise<Motor> {
 		)) as Config;
 		// Uno tras otro: crear los dos a la vez duplica la memoria que pide el celular.
 		const det = await ort.InferenceSession.create(
-			'/modelos/deteccion.onnx',
+			'/modelos/deteccion_vivo.onnx',
 			opciones,
 		);
 		const cls = await ort.InferenceSession.create(
@@ -222,7 +227,7 @@ export default function Vivo({ onFoto, onCerrar, onError }: Props) {
 	useEffect(() => {
 		if (!motor || !camaraLista) return;
 		const { ort, det, cls, cfg } = motor;
-		const ld = cfg.deteccion.imgsz;
+		const ld = cfg.deteccion.imgsz_vivo; // el detector en vivo corre a menor resolución para ir más rápido
 		const lc = cfg.imgsz;
 		const ctxDet = lienzo(ld);
 		const ctxCls = lienzo(lc);
